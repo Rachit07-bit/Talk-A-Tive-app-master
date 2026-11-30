@@ -1,0 +1,83 @@
+🔁 Real-Time Online Users using Socket.IO – Clean Revision Notes
+🧱 Step-by-Step Concept
+Global State for Online Users
+
+Create a global store (like Zustand, Redux, or Context) to keep track of online users as an array of userIds.
+
+Create Socket.IO Client Instance
+
+Use socket.io-client to create a socket instance.
+
+Pass the userId as a query parameter when connecting.
+
+This allows the backend to identify which user is connecting.
+
+
+const socket = io(BASE_URL, {
+  query: { userId },
+  transports: ["websocket"],
+});
+
+socket.connect();
+When to Connect
+
+Connect the socket after successful:
+
+Login
+
+Signup
+
+checkAuth (auto login/token verification)
+
+These are the right moments because the user is authenticated and has a valid userId.
+
+Create Two Utility Functions
+
+connectSocket(userId) → establishes the socket connection.
+
+disconnectSocket() → closes the connection cleanly.
+
+Backend – Store Online Users
+
+In the backend, maintain a Map<userId, socketId> called onlineUsers.
+
+When a user connects:
+
+Add userId → socket.id to the map.
+
+When they disconnect:
+
+Remove that userId from the map.
+
+Backend – Emit Online Users
+
+After every connection or disconnection, emit an event (e.g., getOnlineUsers) with the list of currently online userIds to all connected clients.
+
+
+io.emit("getOnlineUsers", Array.from(onlineUsers.keys()));
+Frontend – Listen for Online User Updates
+
+Use .on("getOnlineUsers", callback) in the frontend to listen for updates from the backend.
+
+When triggered, update the global store with the new list of online users.
+
+🔄 Summary Workflow
+User logs in → call connectSocket(userId)
+
+Socket connects with userId → backend stores it in map
+
+Backend emits getOnlineUsers → frontend receives and updates UI
+
+User logs out/closes tab → socket disconnects → backend removes user → emits updated list again
+
+
+
+1. Create a global state of online users
+2. use socket.io and create its instanse socket , now whenever some users gets signup, login or checkAuth gets success we need to connect it to backend via socket server for constant listening 
+3. now we write 2 fn one to start a connection and another to end 
+4. we want to connect in login, signup and checkAuth 
+5. we create instance with query that we need to send like authUser.id to update the online user in backend, and start connect using connect method in the upgrade header as socket 
+6. now in the backend we have an map containing the onlineUsers (userId:socketId)
+  now since backend is listening to the frontend (mtlab .connect krke connect kiya with the query we have given and using .on method backend ne receeive kiya )
+  7. backend ne map update kiya according to ki connection close hua ya bana aur .emit se sbko bhej diya 
+  8. ab frontend ne .on se wo event listen kiya (event ho skta h , connection, dissconnect,getOnlineUsers ) aur apni onlineUsers ki list ko userIds se update kr liya 
